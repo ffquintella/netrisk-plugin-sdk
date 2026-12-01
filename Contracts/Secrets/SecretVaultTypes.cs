@@ -68,6 +68,17 @@ public class SecretVaultContext
 
     /// <summary>The host's HTTP seam. See <see cref="IPluginHttpClient"/> for why it is not the plugin's own.</summary>
     public required IPluginHttpClient Http { get; init; }
+
+    /// <summary>
+    /// The host's machine identity seam (FerroGate MIA), for a vault whose login must prove which
+    /// machine it comes from. See <see cref="IMachineIdentityProvider"/>.
+    ///
+    /// <para>Null on a host that predates it, so a plugin must check it. Optional rather than
+    /// <c>required</c> so a plugin and a host compiled against the earlier SDK keep loading and
+    /// compiling. Its presence is not a request to use it: a plugin asks for a proof only when its
+    /// connection opts in, so a connection that does not sends exactly what it sent before.</para>
+    /// </summary>
+    public IMachineIdentityProvider? MachineIdentity { get; init; }
 }
 
 /// <summary>
