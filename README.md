@@ -21,6 +21,7 @@ thing it does, and the host discovers it by that interface:
 | Report import | `Contracts.Importers.INetriskVulnerabilityImporterPlugin` | Ingesting scanner reports |
 | Deduplication | `Contracts.Importers.IDeduplicationStrategyPlugin` | Finding identity strategies |
 | **Secret vault ("secret grab")** | **`Contracts.Secrets.INetriskSecretVaultPlugin`** | **Resolving a stored secret *reference* to a live credential** |
+| **Integration connector** | **`Contracts.Connectors.INetriskIntegrationConnectorPlugin`** | **Pulling assets, findings and scores from a vendor API on a schedule** |
 
 ## Secret vault plugins
 
@@ -65,6 +66,35 @@ public class MyVaultPlugin : INetriskSecretVaultPlugin
     public Task<VaultSecretValue> GetSecretAsync(SecretVaultContext ctx, VaultSecretReference reference, CancellationToken ct = default) => /* ... */;
 }
 ```
+
+## Integration connector plugins
+
+A connector pulls data from a vendor API into NetRisk: assets, findings, scores and exploit signals.
+The plugin translates the vendor's wire format into normalised records and the host persists and
+decides, so a connector never touches the database, the host's logger or a network path other than the
+context's.
+
+Rules an implementation has to follow:
+
+1. **Be stateless.** Everything arrives in `ConnectorContext`; state that must survive a run is a cursor,
+   handed back through `IConnectorSink.CommitStepAsync`.
+2. **Use `ctx.Http`, `ctx.Logger` and `ctx.Secrets`.** Never your own `HttpClient`, a static logger or a
+   cached credential. The host redacts every secret of the connection from what you return, but only
+   exact values and a few encodings; redact strings you derive from a secret yourself.
+3. **Stream, then commit.** Write assets, then findings, closures and signals in batches, and move a
+   cursor only through `CommitStepAsync`: the host flushes what it buffered and saves the cursor only
+   after that succeeded.
+4. **Report what you drop.** A skipped record is `Warn(..., skipped: true)`, which makes the run partial.
+5. **Version honestly.** Return `ConnectorContract.Major` and `.Minor`. The host refuses another major and
+   a newer minor than its own.
+
+The connection editor is declared with `PluginFieldSpec` on the new
+`PluginScreen.IntegrationConnectionEditor`, using the `Secret` kind for credentials, `Minimum` and
+`Maximum` for numbers, `ReadOnly` for a fixed value and `BindsSecrets` for a field that decides where
+credentials are sent. Messages use keys into `ConnectorStringTable`, with `en-US` as the fallback.
+
+The design and its rationale are the specification S2 of the
+[Tenable plugin](https://github.com/ffquintella/netrisk-plugin-tenable-integration/blob/main/docs/specs/S2-connector-contract.md).
 
 ### Contributing controls to a host screen
 

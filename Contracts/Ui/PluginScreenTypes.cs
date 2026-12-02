@@ -14,7 +14,10 @@ public enum PluginScreen
     VaultSecretSelector = 0,
 
     /// <summary>The vault connection editor, beside <c>BaseUrl</c>, <c>MachineId</c> and <c>AppId</c>.</summary>
-    VaultConnectionEditor = 1
+    VaultConnectionEditor = 1,
+
+    /// <summary>The whole connection editor of an integration connector. Every field is the plugin's.</summary>
+    IntegrationConnectionEditor = 2
 }
 
 /// <summary>
@@ -41,7 +44,13 @@ public enum PluginFieldKind
     Toggle = 2,
 
     /// <summary>An integer spinner. The value is the number written out in invariant culture.</summary>
-    Number = 3
+    Number = 3,
+
+    /// <summary>
+    /// A credential: a masked, write-only input. The host never sends a stored value back. Only
+    /// integration connectors may declare it.
+    /// </summary>
+    Secret = 4
 }
 
 /// <summary>
@@ -169,6 +178,21 @@ public sealed class PluginFieldSpec
     /// per click in a picker somebody is scrolling through.
     /// </summary>
     public bool OptionsDependOnSecret { get; init; }
+
+    /// <summary>For <see cref="PluginFieldKind.Number"/>: the smallest accepted value. Null is no lower bound.</summary>
+    public int? Minimum { get; init; }
+
+    /// <summary>For <see cref="PluginFieldKind.Number"/>: the largest accepted value. Null is no upper bound.</summary>
+    public int? Maximum { get; init; }
+
+    /// <summary>The operator sees the value and cannot change it; the host rejects anything but <see cref="DefaultValue"/>.</summary>
+    public bool ReadOnly { get; init; }
+
+    /// <summary>
+    /// The field decides where credentials are sent (a base URL, a region). Changing it makes the
+    /// host require every secret of the connection to be entered again.
+    /// </summary>
+    public bool BindsSecrets { get; init; }
 }
 
 /// <summary>

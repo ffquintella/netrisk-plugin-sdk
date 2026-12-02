@@ -58,4 +58,13 @@ public class PluginHttpResponse
     public string? TransportError { get; init; }
 
     public bool IsSuccess => StatusCode is >= 200 and < 300;
+
+    /// <summary>The body exceeded the host's response cap. Such a response is never retryable.</summary>
+    public bool TooLarge { get; init; }
+
+    /// <summary>The delay the server asked for with <c>Retry-After</c>, when it sent one.</summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    /// <summary>Worth retrying: a transport failure (status 0), 408, 429 or a 5xx, unless too large.</summary>
+    public bool IsRetryable => !TooLarge && StatusCode is 0 or 408 or 429 or >= 500;
 }
