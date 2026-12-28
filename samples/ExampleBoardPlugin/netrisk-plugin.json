@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "com.example.risk-board",
+  "name": "ExampleBoardPlugin",
+  "version": "1.0.0",
+  "publisher": "Example Software",
+  "description": {
+    "text": "A board of the risks you can see, with the details of each.",
+    "translations": { "pt-BR": "Um painel dos riscos que você pode ver, com os detalhes de cada um." }
+  },
+  "provides": ["uiExtension"],
+  "capabilities": [
+    { "id": "ui.navigation", "required": true, "parameters": { "items": ["board"] } },
+    { "id": "ui.windows", "required": true, "parameters": { "windows": ["board", "risk"] } },
+    { "id": "data.risks.read", "required": true,
+      "parameters": { "fieldSet": "summary", "maxRows": 200 },
+      "why": { "text": "Lists and counts the risks on the board.",
+               "translations": { "pt-BR": "Lista e conta os riscos do painel." } } }
+  ],
+  "ui": {
+    "navigation": [
+      { "id": "board", "icon": "ViewDashboardVariant", "window": "board",
+        "label": { "text": "Risk board", "translations": { "pt-BR": "Painel de riscos" } } }
+    ],
+    "windows": [
+      { "id": "board", "size": "large", "presentation": "auxiliary",
+        "title": { "text": "Risk board", "translations": { "pt-BR": "Painel de riscos" } },
+        "sources": [ { "id": "totals", "reads": ["risks"] }, { "id": "risks", "reads": ["risks"] } ],
+        "components": [
+          { "id": "filters", "kind": "filters", "fields": [
+              { "key": "status", "kind": "choice", "label": { "text": "Status" }, "options": [
+                  { "value": "New", "label": { "text": "New", "translations": { "pt-BR": "Novo" } } },
+                  { "value": "Mitigation Planned",
+                    "label": { "text": "Mitigation planned", "translations": { "pt-BR": "Mitigação planejada" } } } ] } ] },
+          { "id": "tiles", "kind": "metrics", "source": "totals", "metrics": [
+              { "key": "count", "label": { "text": "Risks", "translations": { "pt-BR": "Riscos" } } },
+              { "key": "high", "tone": "danger",
+                "label": { "text": "Scored 7 or more", "translations": { "pt-BR": "Pontuação 7 ou mais" } } } ] },
+          { "id": "list", "kind": "table", "source": "risks",
+            "columns": [
+              { "key": "subject", "format": "text", "label": { "text": "Risk", "translations": { "pt-BR": "Risco" } } },
+              { "key": "status", "format": "status", "label": { "text": "Status" } },
+              { "key": "score", "format": "number", "label": { "text": "Score", "translations": { "pt-BR": "Pontuação" } } },
+              { "key": "updated", "format": "date",
+                "label": { "text": "Updated", "translations": { "pt-BR": "Atualizado" } } } ],
+            "rowAction": { "window": "risk", "parameter": "riskId" } }
+        ] },
+      { "id": "risk", "size": "standard", "presentation": "modal",
+        "title": { "text": "Risk", "translations": { "pt-BR": "Risco" } },
+        "parameters": [ { "key": "riskId", "type": "int" } ],
+        "sources": [ { "id": "facts", "reads": ["risks"] } ],
+        "components": [ { "id": "facts", "kind": "detail", "source": "facts" } ] }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A complete extension plugin to copy from: a navigation item, a window with a filter, tiles and a table, and a
+    second window opened by a row. See "Extension plugins" in the README.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- The host loads only assemblies whose name ends in "Plugin". -->
+    <AssemblyName>ExampleBoardPlugin</AssemblyName>
+    <!-- Writes the .deps.json the host resolves the plugin's own dependencies with. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Embedded under exactly this logical name. A netrisk-plugin.json beside the DLL is not read. -->
+    <EmbeddedResource Include="netrisk-plugin.json" LogicalName="netrisk-plugin.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The host brings Contracts.dll. A copy beside the plugin would be a second, different set of interfaces. -->
+    <ProjectReference Include="..\..\Contracts\Contracts.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
