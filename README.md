@@ -138,3 +138,33 @@ and its screens render unchanged.
 
 The assembly name must end in `Plugin.dll` and the file goes in a subdirectory of the host's
 `Plugins` folder — `Plugins/Secrets/` by convention for this capability.
+
+## Reading the host's records
+
+`Contracts.Data.IPluginDataReader` is how a plugin reads risks, vulnerabilities, incidents and hosts. The host
+builds one reader for one query and disposes it when the query returns. There is no other supported way in: a
+plugin that opens its own database connection is not reviewed, not audited and not bound by the user's scope.
+
+What a call returns is always an intersection, and none of it is the plugin's to widen:
+
+- the capability an administrator granted (`data.<family>.read`), at its field set, row cap and entities;
+- the families the running source declares in the manifest's `reads`;
+- the signed-in user's own permission on that module, and for incidents the user's face verification;
+- the records inside that user's entity scope.
+
+Rules an implementation has to follow:
+
+1. **Expect a refusal.** `PluginCapabilityDeniedException`, `PluginPermissionDeniedException`,
+   `PluginBudgetExceededException` and `PluginDataUnavailableException` are normal outcomes. Let them through and
+   the host shows its own "not available" state.
+2. **Treat null as "not there".** A record outside the user's scope reads as absent, and the host does not say which.
+3. **Page with the cursor.** Pass `NextAfterId` back as `AfterId` until it is null. A page can be shorter than the
+   limit asked for.
+4. **Stay inside the budget.** One query has 10 calls, 2,000 rows and 10 seconds. Ask for a list once, not for a
+   record at a time.
+5. **Do not keep the reader**, or the records beyond what the answer needs. A reader used after its query returned
+   throws `ObjectDisposedException`.
+6. **Check `Detail` for null.** It is filled only when `detail` was granted.
+
+`GetCallerPermissionsAsync` answers for the signed-in user only. `PluginCaller.Pseudonym` is a stable handle for
+that person inside one plugin; it is not an identity and does not match the one another plugin gets.
